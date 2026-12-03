@@ -1,11 +1,20 @@
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle, MoreVertical, Users as UsersIcon } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle,
+  MoreVertical,
+  Users as UsersIcon,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useMutation } from "@apollo/client";
 import { CHECK_IN_MUTATION } from "@/graphql/dashboard";
 import toast from "react-hot-toast";
-import { Avatar, AvatarFallback, AvatarImage } from "../../../../components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "../../../../components/ui/avatar";
 import { Badge } from "../../../../components/ui/badge";
 import { Progress } from "../../../../components/ui/progress";
 import { Button } from "../../../../components/ui/button";
@@ -13,7 +22,6 @@ import { AttendanceDialog } from "../attendance/AttendanceDialog";
 
 interface ProjectCardProps {
   team: any;
-  userId: string;
   todaysAttendance: any[] | undefined | null;
   accentColor: string;
 }
@@ -24,17 +32,22 @@ const statusColors = {
   onHold: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
 };
 
-export function ProjectCard({ team, userId, todaysAttendance, accentColor }: ProjectCardProps) {
+export function ProjectCard({
+  team,
+  todaysAttendance,
+  accentColor,
+}: ProjectCardProps) {
   const [checkIn] = useMutation(CHECK_IN_MUTATION);
   const today = new Date().toISOString().split("T")[0];
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const teamId = team.id || team._id;
-  
+
   const hasCheckedIn = useMemo(() => {
     if (!todaysAttendance) return false;
     return todaysAttendance.some(
-      (record: any) => (record.team?.id || record.teamId) === teamId && record.date === today
+      (record: any) =>
+        (record.team?.id || record.teamId) === teamId && record.date === today,
     );
   }, [todaysAttendance, teamId, today]);
 
@@ -42,7 +55,10 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
     setSelectedTeamId(teamId);
   };
 
-  const handleSubmitAttendance = async (status: "present" | "permission", excuse?: string) => {
+  const handleSubmitAttendance = async (
+    status: "present" | "permission",
+    excuse?: string,
+  ) => {
     if (!selectedTeamId) return;
 
     try {
@@ -52,9 +68,11 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
           status,
           excuse,
         },
-        refetchQueries: ['GetDashboardData'],
+        refetchQueries: ["GetDashboardData"],
       });
-      toast.success(status === "present" ? "Attendance submitted!" : "Permission submitted");
+      toast.success(
+        status === "present" ? "Attendance submitted!" : "Permission submitted",
+      );
       setSelectedTeamId(null);
     } catch (error: any) {
       console.error("Check-in failed:", error);
@@ -103,8 +121,12 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
           {/* Progress Section */}
           <div className="mb-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-muted-foreground">Progress</span>
-              <span className="text-xs font-bold text-foreground">{progress}%</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Progress
+              </span>
+              <span className="text-xs font-bold text-foreground">
+                {progress}%
+              </span>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
@@ -116,12 +138,16 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
                 {members.slice(0, 3).map((member: any, idx: number) => (
                   <Avatar key={idx} className="w-7 h-7 border-2 border-card">
                     <AvatarImage src={member?.picture} />
-                    <AvatarFallback className="text-xs">{member?.name?.charAt(0)}</AvatarFallback>
+                    <AvatarFallback className="text-xs">
+                      {member?.name?.charAt(0)}
+                    </AvatarFallback>
                   </Avatar>
                 ))}
                 {allMembers > 3 && (
                   <div className="w-7 h-7 rounded-full bg-muted border-2 border-card flex items-center justify-center">
-                    <span className="text-xs font-medium text-muted-foreground">+{allMembers - 3}</span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      +{allMembers - 3}
+                    </span>
                   </div>
                 )}
               </div>
@@ -140,7 +166,13 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
           <div className="flex items-center justify-between pt-4 border-t border-border">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <CalendarDays className="w-3 h-3" />
-              <span>Due {format(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), "MMM dd")}</span>
+              <span>
+                Due{" "}
+                {format(
+                  new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                  "MMM dd",
+                )}
+              </span>
             </div>
 
             {hasCheckedIn ? (
@@ -161,7 +193,7 @@ export function ProjectCard({ team, userId, todaysAttendance, accentColor }: Pro
         </div>
       </div>
 
-      <AttendanceDialog 
+      <AttendanceDialog
         isOpen={!!selectedTeamId}
         onClose={() => setSelectedTeamId(null)}
         onSubmit={handleSubmitAttendance}

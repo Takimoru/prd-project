@@ -6,9 +6,16 @@ import { FileText, MessageSquare, CheckCircle } from "lucide-react";
 
 export function SupervisorDashboard() {
   const { user } = useAuth();
+  const users = useQuery(api.users.getAllUsers, {});
+  const convexSupervisor = users?.find(
+    (candidate) =>
+      candidate.email.toLowerCase() === user?.email.toLowerCase() &&
+      candidate.role === "supervisor",
+  );
+  const convexSupervisorId = convexSupervisor?._id;
   const teams = useQuery(
     api.teams.getTeamsBySupervisor,
-    user ? { supervisorId: user._id } : "skip"
+    convexSupervisorId ? { supervisorId: convexSupervisorId } : "skip",
   );
   const submittedReports = useQuery(api.reports.getReportsByStatus, {
     status: "submitted",
@@ -21,13 +28,13 @@ export function SupervisorDashboard() {
   const [comment, setComment] = useState("");
 
   const handleAddComment = async (reportId: string) => {
-    if (!comment.trim() || !user) return;
+    if (!comment.trim() || !convexSupervisorId) return;
 
     try {
       await addComment({
         reportId: reportId as any,
         comment: comment.trim(),
-        supervisorId: user._id,
+        supervisorId: convexSupervisorId,
       });
       setComment("");
       setSelectedReport(null);

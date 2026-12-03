@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@apollo/client";
-import { CREATE_WORK_PROGRAM, UPDATE_WORK_PROGRAM, GET_WORK_PROGRAM } from "@/graphql/student";
+import {
+  CREATE_WORK_PROGRAM,
+  UPDATE_WORK_PROGRAM,
+  GET_WORK_PROGRAM,
+} from "@/graphql/student";
 import { GET_TEAM_DETAILS } from "@/graphql/dashboard";
 import { Button } from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
@@ -21,13 +25,16 @@ export function WorkProgramForm() {
 
   const [createWorkProgram] = useMutation(CREATE_WORK_PROGRAM);
   const [updateWorkProgram] = useMutation(UPDATE_WORK_PROGRAM);
-  
-  const { data: existingProgramData, loading: programLoading } = useQuery(GET_WORK_PROGRAM, {
-    variables: { id: programId! },
-    skip: !programId,
-  });
 
-  const { data: teamData, loading: teamLoading } = useQuery(GET_TEAM_DETAILS, {
+  const { data: existingProgramData, loading: programLoading } = useQuery(
+    GET_WORK_PROGRAM,
+    {
+      variables: { id: programId! },
+      skip: !programId,
+    },
+  );
+
+  const { data: teamData } = useQuery(GET_TEAM_DETAILS, {
     variables: { teamId: teamId! },
     skip: !teamId,
   });
@@ -49,8 +56,12 @@ export function WorkProgramForm() {
       setFormData({
         title: existingProgram.title,
         description: existingProgram.description,
-        startDate: existingProgram.startDate ? new Date(existingProgram.startDate).toISOString().split('T')[0] : "",
-        endDate: existingProgram.endDate ? new Date(existingProgram.endDate).toISOString().split('T')[0] : "",
+        startDate: existingProgram.startDate
+          ? new Date(existingProgram.startDate).toISOString().split("T")[0]
+          : "",
+        endDate: existingProgram.endDate
+          ? new Date(existingProgram.endDate).toISOString().split("T")[0]
+          : "",
       });
     }
   }, [isEditing, existingProgram, formData.title]);
@@ -100,14 +111,20 @@ export function WorkProgramForm() {
   };
 
   if (isEditing && (programLoading || !existingProgram)) {
-    return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
+    return (
+      <div className="flex justify-center p-8">
+        <Loader2 className="animate-spin" />
+      </div>
+    );
   }
 
   return (
     <AdminPageLayout>
       <AdminHeader
         title={isEditing ? "Edit Work Program" : "Create Work Program"}
-        description={team ? `For team: ${team.name}` : "Define a new work program"}
+        description={
+          team ? `For team: ${team.name}` : "Define a new work program"
+        }
         action={
           <Button variant="outline" onClick={() => navigate(-1)}>
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -123,7 +140,9 @@ export function WorkProgramForm() {
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, title: e.target.value })
+              }
               placeholder="e.g. Community Health Initiative"
               required
             />
@@ -134,7 +153,9 @@ export function WorkProgramForm() {
             <Textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
               placeholder="Describe the goals and scope..."
               className="min-h-[120px]"
               required
@@ -148,7 +169,9 @@ export function WorkProgramForm() {
                 id="startDate"
                 type="date"
                 value={formData.startDate}
-                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, startDate: e.target.value })
+                }
                 required
               />
             </div>
@@ -158,14 +181,20 @@ export function WorkProgramForm() {
                 id="endDate"
                 type="date"
                 value={formData.endDate}
-                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, endDate: e.target.value })
+                }
                 required
               />
             </div>
           </div>
 
           <div className="flex justify-end pt-4">
-            <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full sm:w-auto"
+            >
               {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {isEditing ? "Update Program" : "Create Program"}
             </Button>

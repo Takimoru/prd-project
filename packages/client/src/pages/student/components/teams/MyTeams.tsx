@@ -13,7 +13,7 @@ interface MyTeamsProps {
   todaysAttendance: any[] | undefined | null;
 }
 
-export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
+export function MyTeams({ myTeams, todaysAttendance }: MyTeamsProps) {
   const [checkIn] = useMutation(CHECK_IN_MUTATION);
   const today = new Date().toISOString().split("T")[0];
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -22,7 +22,9 @@ export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
     if (!todaysAttendance) return () => false;
     return (teamId: string) =>
       todaysAttendance.some(
-        (record: any) => (record.team?.id || record.teamId) === teamId && record.date === today
+        (record: any) =>
+          (record.team?.id || record.teamId) === teamId &&
+          record.date === today,
       );
   }, [todaysAttendance, today]);
 
@@ -30,7 +32,10 @@ export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
     setSelectedTeamId(teamId);
   };
 
-  const handleSubmitAttendance = async (status: "present" | "permission", excuse?: string) => {
+  const handleSubmitAttendance = async (
+    status: "present" | "permission",
+    excuse?: string,
+  ) => {
     if (!selectedTeamId) return;
 
     try {
@@ -40,9 +45,11 @@ export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
           status,
           excuse,
         },
-        refetchQueries: ['GetDashboardData'],
+        refetchQueries: ["GetDashboardData"],
       });
-      toast.success(status === "present" ? "Attendance submitted!" : "Permission submitted");
+      toast.success(
+        status === "present" ? "Attendance submitted!" : "Permission submitted",
+      );
       setSelectedTeamId(null);
     } catch (error: any) {
       console.error("Check-in failed:", error);
@@ -90,7 +97,10 @@ export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
                     Supervisor: {team.supervisor?.name || "Not assigned"}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    Members: {team.members?.filter(Boolean).length ? team.members.filter(Boolean).length + 1 : 1}
+                    Members:{" "}
+                    {team.members?.filter(Boolean).length
+                      ? team.members.filter(Boolean).length + 1
+                      : 1}
                   </p>
                 </div>
                 <div className="flex flex-col items-end space-y-2">
@@ -122,7 +132,7 @@ export function MyTeams({ myTeams, userId, todaysAttendance }: MyTeamsProps) {
         </div>
       </div>
 
-      <AttendanceDialog 
+      <AttendanceDialog
         isOpen={!!selectedTeamId}
         onClose={() => setSelectedTeamId(null)}
         onSubmit={handleSubmitAttendance}

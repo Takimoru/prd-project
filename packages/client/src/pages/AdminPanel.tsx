@@ -26,7 +26,7 @@ export function AdminPanel() {
 
   // State declarations must come before hooks that use them
   const [selectedProgram, setSelectedProgram] = useState<Id<"programs"> | null>(
-    null
+    null,
   );
   const [showManageTeams, setShowManageTeams] = useState(false);
   const [showRegistrations, setShowRegistrations] = useState(false);
@@ -59,15 +59,15 @@ export function AdminPanel() {
   // Get teams and registrations for selected program
   const teamsForProgram = useQuery(
     api.teams.getTeamsByProgram,
-    selectedProgram ? { programId: selectedProgram } : "skip"
+    selectedProgram ? { programId: selectedProgram } : "skip",
   );
   const registrationsForProgram = useQuery(
     api.registrations.getRegistrationsByProgram,
-    selectedProgram ? { programId: selectedProgram } : "skip"
+    selectedProgram ? { programId: selectedProgram } : "skip",
   );
   const pendingRegistrations = useQuery(
     api.registrations.getPendingRegistrations,
-    {}
+    {},
   );
   const attendanceSummary = useQuery(
     api.attendance.getWeeklyAttendanceSummary,
@@ -76,14 +76,25 @@ export function AdminPanel() {
           teamId: summaryTeamId,
           week: summaryWeek,
         }
-      : "skip"
+      : "skip",
   );
   const createTeam = useMutation(api.teams.createTeam);
   const approveRegistration = useMutation(
-    api.registrations.approveRegistration
+    api.registrations.approveRegistration,
   );
   const rejectRegistration = useMutation(api.registrations.rejectRegistration);
   const allUsers = useQuery(api.users.getAllUsers, {});
+  const convexAdminId = useMemo(() => {
+    const email = user?.email.trim().toLowerCase();
+    if (!email) return null;
+
+    return (
+      allUsers?.find(
+        (candidate) =>
+          candidate.email.toLowerCase() === email && candidate.role === "admin",
+      )?._id ?? null
+    );
+  }, [allUsers, user?.email]);
   const createSupervisor = useMutation(api.users.createSupervisor);
   const updateSupervisor = useMutation(api.users.updateSupervisor);
   const deleteSupervisor = useMutation(api.users.deleteSupervisor);
@@ -133,14 +144,9 @@ export function AdminPanel() {
       return;
     }
 
-
     const rows: string[] = [];
     rows.push(
-      [
-        "Student",
-        ...attendanceSummary.dates,
-        "Total Present",
-      ].join(",")
+      ["Student", ...attendanceSummary.dates, "Total Present"].join(","),
     );
 
     attendanceSummary.students.forEach((student: any) => {
@@ -186,6 +192,11 @@ export function AdminPanel() {
       return;
     }
 
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
+      return;
+    }
+
     if (!newTeamForm.leaderId) {
       toast.error("Please select a team leader");
       return;
@@ -201,7 +212,7 @@ export function AdminPanel() {
 
     if (totalStudents < 8 || totalStudents > 10) {
       toast.error(
-        "Teams must have between 8 and 10 students (including leader)."
+        "Teams must have between 8 and 10 students (including leader).",
       );
       return;
     }
@@ -213,7 +224,7 @@ export function AdminPanel() {
         memberIds: newTeamForm.memberIds,
         supervisorId: newTeamForm.supervisorId || undefined,
         name: newTeamForm.name || undefined,
-        adminId: user._id,
+        adminId: convexAdminId,
       });
       toast.success("Team created successfully!");
       setNewTeamForm({
@@ -237,17 +248,22 @@ export function AdminPanel() {
   };
 
   const handleApproveRegistration = async (
-    registrationId: Id<"registrations">
+    registrationId: Id<"registrations">,
   ) => {
     if (!user) {
       toast.error("You must be logged in");
       return;
     }
 
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
+      return;
+    }
+
     try {
       await approveRegistration({
         registrationId: registrationId,
-        adminId: user._id,
+        adminId: convexAdminId,
       });
       toast.success("Registration approved!");
     } catch (error: any) {
@@ -257,10 +273,15 @@ export function AdminPanel() {
   };
 
   const handleRejectRegistration = async (
-    registrationId: Id<"registrations">
+    registrationId: Id<"registrations">,
   ) => {
     if (!user) {
       toast.error("You must be logged in");
+      return;
+    }
+
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
       return;
     }
 
@@ -268,7 +289,7 @@ export function AdminPanel() {
       try {
         await rejectRegistration({
           registrationId: registrationId,
-          adminId: user._id,
+          adminId: convexAdminId,
         });
         toast.success("Registration rejected");
       } catch (error: any) {
@@ -280,12 +301,12 @@ export function AdminPanel() {
 
   const studentOptions = useMemo(
     () => allUsers?.filter((u) => u.role === "student") ?? [],
-    [allUsers]
+    [allUsers],
   );
 
   const supervisorOptions = useMemo(
     () => allUsers?.filter((u) => u.role === "supervisor") ?? [],
-    [allUsers]
+    [allUsers],
   );
 
   const filteredLeaders = useMemo(() => {
@@ -296,7 +317,7 @@ export function AdminPanel() {
         (u) =>
           u.name.toLowerCase().includes(lowercasedTerm) ||
           u.email.toLowerCase().includes(lowercasedTerm) ||
-          u.studentId?.toLowerCase().includes(lowercasedTerm)
+          u.studentId?.toLowerCase().includes(lowercasedTerm),
       )
       .slice(0, 5);
   }, [leaderSearchTerm, studentOptions]);
@@ -316,7 +337,7 @@ export function AdminPanel() {
         (u) =>
           u.name.toLowerCase().includes(lowercasedTerm) ||
           u.email.toLowerCase().includes(lowercasedTerm) ||
-          u.studentId?.toLowerCase().includes(lowercasedTerm)
+          u.studentId?.toLowerCase().includes(lowercasedTerm),
       )
       .slice(0, 5);
   }, [
@@ -342,6 +363,11 @@ export function AdminPanel() {
       return;
     }
 
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
+      return;
+    }
+
     if (
       !supervisorForm.name.trim() ||
       !supervisorForm.email.trim() ||
@@ -356,7 +382,7 @@ export function AdminPanel() {
         name: supervisorForm.name.trim(),
         email: supervisorForm.email.trim(),
         nidn: supervisorForm.nidn.trim(),
-        adminId: user._id,
+        adminId: convexAdminId,
       });
       toast.success("Supervisor created successfully!");
       setSupervisorForm({ name: "", email: "", nidn: "" });
@@ -370,6 +396,11 @@ export function AdminPanel() {
   const handleUpdateSupervisor = async () => {
     if (!user || !editingSupervisor) {
       toast.error("Missing required information");
+      return;
+    }
+
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
       return;
     }
 
@@ -388,7 +419,7 @@ export function AdminPanel() {
         name: supervisorForm.name.trim(),
         email: supervisorForm.email.trim(),
         nidn: supervisorForm.nidn.trim(),
-        adminId: user._id,
+        adminId: convexAdminId,
       });
       toast.success("Supervisor updated successfully!");
       setSupervisorForm({ name: "", email: "", nidn: "" });
@@ -406,11 +437,16 @@ export function AdminPanel() {
       return;
     }
 
+    if (!convexAdminId) {
+      toast.error("Your admin account is not available in the Convex database.");
+      return;
+    }
+
     if (confirm("Are you sure you want to delete this supervisor?")) {
       try {
         await deleteSupervisor({
           supervisorId: supervisorId,
-          adminId: user._id,
+          adminId: convexAdminId,
         });
         toast.success("Supervisor deleted successfully!");
       } catch (error: any) {
@@ -447,7 +483,8 @@ export function AdminPanel() {
         </div>
         <button
           onClick={() => setShowSupervisorManagement(!showSupervisorManagement)}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center space-x-2">
+          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center space-x-2"
+        >
           <UserCheck className="w-5 h-5" />
           <span>Manage Supervisors</span>
         </button>
@@ -473,7 +510,8 @@ export function AdminPanel() {
             pendingRegistrations.map((registration) => (
               <div
                 key={registration._id}
-                className="border rounded-lg p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                className="border rounded-lg p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+              >
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">
                     {registration.fullName || "Unspecified"}
@@ -499,7 +537,8 @@ export function AdminPanel() {
                       href={registration.paymentProofUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1 border border-primary-200 text-primary-700 rounded text-sm hover:bg-primary-50">
+                      className="px-3 py-1 border border-primary-200 text-primary-700 rounded text-sm hover:bg-primary-50"
+                    >
                       View Payment Proof
                     </a>
                   )}
@@ -508,12 +547,14 @@ export function AdminPanel() {
                       onClick={() =>
                         handleApproveRegistration(registration._id)
                       }
-                      className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+                      className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm"
+                    >
                       Approve
                     </button>
                     <button
                       onClick={() => handleRejectRegistration(registration._id)}
-                      className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm">
+                      className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+                    >
                       Reject
                     </button>
                   </div>
@@ -546,7 +587,8 @@ export function AdminPanel() {
                 setEditingSupervisor(null);
                 setSupervisorForm({ name: "", email: "", nidn: "" });
               }}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center space-x-2">
+              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center space-x-2"
+            >
               <Plus className="w-4 h-4" />
               <span>Add Supervisor</span>
             </button>
@@ -620,14 +662,16 @@ export function AdminPanel() {
                       ? handleUpdateSupervisor
                       : handleCreateSupervisor
                   }
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                >
                   {editingSupervisor
                     ? "Update Supervisor"
                     : "Create Supervisor"}
                 </button>
                 <button
                   onClick={handleCancelSupervisorForm}
-                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                >
                   Cancel
                 </button>
               </div>
@@ -641,7 +685,8 @@ export function AdminPanel() {
                 {supervisorOptions.map((supervisor) => (
                   <div
                     key={supervisor._id}
-                    className="border rounded-lg p-4 flex justify-between items-center hover:bg-gray-50">
+                    className="border rounded-lg p-4 flex justify-between items-center hover:bg-gray-50"
+                  >
                     <div className="flex-1">
                       <h3 className="font-semibold text-gray-900">
                         {supervisor.name}
@@ -659,13 +704,15 @@ export function AdminPanel() {
                       <button
                         onClick={() => handleEditSupervisor(supervisor)}
                         className="p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded"
-                        title="Edit supervisor">
+                        title="Edit supervisor"
+                      >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteSupervisor(supervisor._id)}
                         className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded"
-                        title="Delete supervisor">
+                        title="Delete supervisor"
+                      >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -700,7 +747,8 @@ export function AdminPanel() {
                 return (
                   <div
                     key={program._id}
-                    className="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                    className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                  >
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div className="flex-1">
                         <div className="flex items-center space-x-3">
@@ -721,7 +769,7 @@ export function AdminPanel() {
                             Start:{" "}
                             {format(
                               new Date(program.startDate),
-                              "MMM dd, yyyy"
+                              "MMM dd, yyyy",
                             )}
                           </span>
                           <span>
@@ -733,13 +781,15 @@ export function AdminPanel() {
                       <div className="flex space-x-2">
                         <button
                           onClick={() => handleManageTeams(program._id)}
-                          className="px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400 flex items-center space-x-2">
+                          className="px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400 flex items-center space-x-2"
+                        >
                           <Users className="w-4 h-4" />
                           <span>Manage Teams</span>
                         </button>
                         <button
                           onClick={() => handleViewRegistrations(program._id)}
-                          className="px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400 flex items-center space-x-2">
+                          className="px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400 flex items-center space-x-2"
+                        >
                           <FileText className="w-4 h-4" />
                           <span>View Registrations</span>
                         </button>
@@ -777,7 +827,8 @@ export function AdminPanel() {
                   setLeaderSearchTerm("");
                   setMemberSearchTerm("");
                 }}
-                className="p-2 hover:bg-gray-100 rounded">
+                className="p-2 hover:bg-gray-100 rounded"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -803,7 +854,8 @@ export function AdminPanel() {
                       <div className="mt-2 flex space-x-2">
                         <button
                           onClick={() => handleShowAttendanceSummary(team._id)}
-                          className="inline-flex items-center space-x-1 text-sm text-primary-600 hover:text-primary-800">
+                          className="inline-flex items-center space-x-1 text-sm text-primary-600 hover:text-primary-800"
+                        >
                           <CalendarDays className="w-4 h-4" />
                           <span>Attendance</span>
                         </button>
@@ -858,7 +910,8 @@ export function AdminPanel() {
                           });
                           setLeaderSearchTerm(foundUser.name);
                         }}
-                        className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0">
+                        className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0"
+                      >
                         <p className="font-medium">{foundUser.name}</p>
                         <p className="text-xs text-gray-500">
                           {foundUser.email}
@@ -876,7 +929,7 @@ export function AdminPanel() {
                       Selected leader:{" "}
                       {
                         studentOptions.find(
-                          (u) => u._id === newTeamForm.leaderId
+                          (u) => u._id === newTeamForm.leaderId,
                         )?.name
                       }
                     </p>
@@ -900,7 +953,8 @@ export function AdminPanel() {
                         key={member._id}
                         type="button"
                         onClick={() => handleAddMember(member._id)}
-                        className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0">
+                        className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b last:border-b-0"
+                      >
                         <p className="font-medium">{member.name}</p>
                         <p className="text-xs text-gray-500">{member.email}</p>
                         {member.studentId && (
@@ -919,17 +973,19 @@ export function AdminPanel() {
                       <div className="flex flex-wrap gap-2">
                         {newTeamForm.memberIds.map((memberId) => {
                           const member = studentOptions.find(
-                            (u) => u._id === memberId
+                            (u) => u._id === memberId,
                           );
                           return (
                             <span
                               key={memberId}
-                              className="inline-flex items-center space-x-1 bg-primary-50 text-primary-700 px-2 py-1 rounded-full text-xs">
+                              className="inline-flex items-center space-x-1 bg-primary-50 text-primary-700 px-2 py-1 rounded-full text-xs"
+                            >
                               <span>{member?.name || "Unknown"}</span>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveMember(memberId)}
-                                className="text-primary-700 hover:text-primary-900">
+                                className="text-primary-700 hover:text-primary-900"
+                              >
                                 ×
                               </button>
                             </span>
@@ -952,7 +1008,8 @@ export function AdminPanel() {
                         supervisorId: e.target.value as Id<"users">,
                       })
                     }
-                    className="w-full px-3 py-2 border rounded-lg">
+                    className="w-full px-3 py-2 border rounded-lg"
+                  >
                     <option value="">Select supervisor</option>
                     {supervisorOptions.map((supervisor) => (
                       <option key={supervisor._id} value={supervisor._id}>
@@ -970,7 +1027,8 @@ export function AdminPanel() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCreateTeam}
-                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  >
                     Create Team
                   </button>
                   <button
@@ -986,7 +1044,8 @@ export function AdminPanel() {
                       setLeaderSearchTerm("");
                       setMemberSearchTerm("");
                     }}
-                    className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                    className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                  >
                     Close
                   </button>
                 </div>
@@ -1009,7 +1068,8 @@ export function AdminPanel() {
                   setShowRegistrations(false);
                   setSelectedProgram(null);
                 }}
-                className="p-2 bg-black hover:bg-opacity-50 rounded">
+                className="p-2 bg-black hover:bg-opacity-50 rounded"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1019,7 +1079,8 @@ export function AdminPanel() {
                 registrationsForProgram.map((registration) => (
                   <div
                     key={registration._id}
-                    className="border rounded-lg p-4 flex justify-between items-center">
+                    className="border rounded-lg p-4 flex justify-between items-center"
+                  >
                     <div>
                       <h3 className="font-semibold text-gray-900">
                         {registration.fullName}
@@ -1037,7 +1098,7 @@ export function AdminPanel() {
                         Submitted:{" "}
                         {format(
                           new Date(registration.submittedAt),
-                          "MMM dd, yyyy"
+                          "MMM dd, yyyy",
                         )}
                       </p>
                       <span
@@ -1045,9 +1106,10 @@ export function AdminPanel() {
                           registration.status === "approved"
                             ? "bg-green-100 text-green-800"
                             : registration.status === "pending"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : "bg-red-100 text-red-800"
-                        }`}>
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-red-100 text-red-800"
+                        }`}
+                      >
                         {registration.status}
                       </span>
                     </div>
@@ -1057,7 +1119,8 @@ export function AdminPanel() {
                           href={registration.paymentProofUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-1 border border-primary-200 text-primary-700 rounded text-sm hover:bg-primary-50">
+                          className="px-3 py-1 border border-primary-200 text-primary-700 rounded text-sm hover:bg-primary-50"
+                        >
                           View Payment Proof
                         </a>
                       )}
@@ -1067,14 +1130,16 @@ export function AdminPanel() {
                             onClick={() =>
                               handleApproveRegistration(registration._id)
                             }
-                            className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+                            className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm"
+                          >
                             Approve
                           </button>
                           <button
                             onClick={() =>
                               handleRejectRegistration(registration._id)
                             }
-                            className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm">
+                            className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+                          >
                             Reject
                           </button>
                         </div>
@@ -1110,7 +1175,8 @@ export function AdminPanel() {
                   setShowAttendanceSummary(false);
                   setSummaryTeamId(null);
                 }}
-                className="p-2 hover:bg-gray-100 rounded">
+                className="p-2 hover:bg-gray-100 rounded"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1119,7 +1185,8 @@ export function AdminPanel() {
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => handleSummaryWeekChange("prev")}
-                  className="p-2 border rounded-lg hover:bg-gray-50">
+                  className="p-2 border rounded-lg hover:bg-gray-50"
+                >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <span className="text-sm font-medium text-gray-700">
@@ -1127,13 +1194,15 @@ export function AdminPanel() {
                 </span>
                 <button
                   onClick={() => handleSummaryWeekChange("next")}
-                  className="p-2 border rounded-lg hover:bg-gray-50">
+                  className="p-2 border rounded-lg hover:bg-gray-50"
+                >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
               <button
                 onClick={handleExportSummary}
-                className="inline-flex items-center space-x-2 px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400">
+                className="inline-flex items-center space-x-2 px-3 py-2 border rounded-lg text-gray-600 hover:text-gray-800 hover:border-gray-400"
+              >
                 <Download className="w-4 h-4" />
                 <span>Export CSV</span>
               </button>
@@ -1141,14 +1210,15 @@ export function AdminPanel() {
 
             <div className="overflow-x-auto">
               {attendanceSummary ? (
-                  <table className="min-w-full text-sm">
+                <table className="min-w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-600">
                       <th className="py-2 pr-4 font-medium">Student</th>
                       {attendanceSummary.dates.map((date: string) => (
                         <th
                           key={date}
-                          className="py-2 px-2 font-medium text-center">
+                          className="py-2 px-2 font-medium text-center"
+                        >
                           {formatDate(date)}
                         </th>
                       ))}
@@ -1165,13 +1235,14 @@ export function AdminPanel() {
                         </td>
                         {attendanceSummary.dates.map((date: string) => {
                           const record = student.dailyRecords.find(
-                            (r: any) => r.date === date
+                            (r: any) => r.date === date,
                           );
                           const present = record?.status === "present";
                           return (
                             <td
                               key={`${student.userId}-${date}`}
-                              className="py-2 px-2 text-center">
+                              className="py-2 px-2 text-center"
+                            >
                               {present ? (
                                 <CheckCircle className="w-4 h-4 text-green-600 inline" />
                               ) : (
@@ -1204,7 +1275,7 @@ function getCurrentWeek(): string {
   const now = new Date();
   const startOfYear = new Date(now.getFullYear(), 0, 1);
   const days = Math.floor(
-    (now.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000)
+    (now.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000),
   );
   const weekNumber = Math.ceil((days + startOfYear.getDay() + 1) / 7);
   return `${now.getFullYear()}-W${weekNumber.toString().padStart(2, "0")}`;
@@ -1232,7 +1303,7 @@ function weeksInYear(year: number): number {
     ((d.getTime() - new Date(year, 0, 1).getTime()) / 86400000 +
       d.getDay() +
       1) /
-      7
+      7,
   );
   return week;
 }
@@ -1250,5 +1321,3 @@ function formatDate(dateStr: string) {
     day: "numeric",
   });
 }
-
-

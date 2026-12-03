@@ -9,7 +9,7 @@ interface CreateProgramModalProps {
   userId: string;
 }
 
-export function CreateProgramModal({ onClose, userId }: CreateProgramModalProps) {
+export function CreateProgramModal({ onClose }: CreateProgramModalProps) {
   const [createProgram] = useMutation(CREATE_PROGRAM_MUTATION);
   const [programForm, setProgramForm] = useState({
     title: "",
@@ -47,7 +47,7 @@ export function CreateProgramModal({ onClose, userId }: CreateProgramModalProps)
           startDate: programForm.startDate,
           endDate: programForm.endDate,
         },
-        refetchQueries: ['GetDashboardData'],
+        refetchQueries: ["GetDashboardData"],
       });
       toast.success("Program created!");
       setProgramForm({
@@ -69,10 +69,7 @@ export function CreateProgramModal({ onClose, userId }: CreateProgramModalProps)
         <h2 className="text-xl font-semibold text-gray-900">
           Create Work Program
         </h2>
-        <button
-          onClick={onClose}
-          className="text-gray-500 hover:text-gray-700"
-        >
+        <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
           <X className="w-5 h-5" />
         </button>
       </div>

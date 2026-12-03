@@ -67,21 +67,15 @@ This keeps the `postgres-data` volume, so your local database is still there nex
 
 ### 3. Set Up Google OAuth
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select an existing one
-3. Enable the Google+ API
-4. Go to "Credentials" → "Create Credentials" → "OAuth client ID"
-5. Choose "Web application"
-6. Add authorized JavaScript origins:
-   - `http://localhost:5173` (for development)
-   - Your production domain (when deploying)
-7. Add authorized redirect URIs:
-   - `http://localhost:5173` (for development)
-   - Your production domain (when deploying)
-8. Copy the Client ID
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and select your project.
+2. Create or select an OAuth client with type **Web application**.
+3. Add these **Authorized JavaScript origins**:
+   - `http://localhost` and `http://localhost:5173` for local development
+   - The exact deployed site origin, including `https://`, for production
+4. Copy the Web client ID into `VITE_GOOGLE_CLIENT_ID`.
 
-client secret
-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
+This app uses a browser popup flow, so it does not need a client secret or a redirect URI. Never put a Google client secret in this frontend project.
+
 
 ### 4. Configure Environment Variables
 
@@ -93,6 +87,10 @@ VITE_CONVEX_URL=your_convex_url_here
 VITE_GOOGLE_CLIENT_ID=your_google_client_id_here
 VITE_ALLOWED_EMAIL_DOMAINS=university.edu,student.university.edu
 ```
+
+`.env.local` is for local development and is ignored by Git. For a deployed client, set the same `VITE_...` variables in the hosting provider's build environment before building; Vite embeds them into the client bundle at build time.
+
+If Google reports `origin_mismatch`, check that the current site's scheme, hostname, and port exactly match one of the OAuth client's Authorized JavaScript origins.
 
 Replace:
 

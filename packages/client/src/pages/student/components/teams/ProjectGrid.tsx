@@ -1,4 +1,4 @@
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { Doc } from "@/convex/_generated/dataModel";
 import { ProjectCard } from "./ProjectCard";
 
 interface ProjectGridProps {
@@ -10,7 +10,6 @@ interface ProjectGridProps {
       })[]
     | undefined
     | null;
-  userId: Id<"users">;
   todaysAttendance: Doc<"attendance">[] | undefined | null;
 }
 
@@ -23,7 +22,6 @@ const accentColors = [
 
 export function ProjectGrid({
   teams,
-  userId,
   todaysAttendance,
 }: ProjectGridProps) {
   if (!teams || teams.length === 0) {
@@ -60,7 +58,6 @@ export function ProjectGrid({
         <ProjectCard
           key={team._id}
           team={team}
-          userId={userId}
           todaysAttendance={todaysAttendance}
           accentColor={accentColors[idx % accentColors.length]}
         />
