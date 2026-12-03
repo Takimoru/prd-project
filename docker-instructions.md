@@ -10,25 +10,44 @@ This guide starts the Express + Apollo GraphQL API and PostgreSQL database with 
 - `packages/server/Dockerfile.dev`: Defines the development API image.
 - `docker-compose.yml`: Starts the API and PostgreSQL with a persistent database volume.
 
-## How to Run
+## Start the Backend
 
-1. **Navigate to the monorepo root**:
-   ```bash
-   cd prd-project
-   ```
+Run these commands from the repository root (the folder containing `docker-compose.yml`):
 
-2. **Build and Run**:
-   ```bash
-   docker compose up --build -d
-   ```
+```bash
+docker compose up --build -d
+```
 
-3. **Verify**:
-   - Check the API health endpoint at [http://localhost:4000/health](http://localhost:4000/health).
-   - Send GraphQL requests to [http://localhost:4000/graphql](http://localhost:4000/graphql).
-   - The client can be started from the repository root in another terminal:
-     ```bash
-     pnpm --filter @mentoring/client dev
-     ```
+This builds the API image if needed and starts both the API and PostgreSQL in the background. The first start can take a little while while Docker builds and the database initializes.
+
+### Check status and logs
+
+```bash
+docker compose ps
+docker compose logs -f server
+```
+
+The API health endpoint is [http://localhost:4000/health](http://localhost:4000/health), and GraphQL is at [http://localhost:4000/graphql](http://localhost:4000/graphql). Press `Ctrl+C` to stop following logs; the services keep running.
+
+### Stop and start again
+
+```bash
+docker compose down
+```
+
+This stops and removes the containers while keeping the `postgres-data` database volume. Start them again later with `docker compose up -d`. If you change server dependencies or the Dockerfile, rebuild with `docker compose up --build -d`.
+
+To intentionally erase the local database too, run `docker compose down -v`; this deletes the `postgres-data` volume.
+
+### Start the web client
+
+The client runs outside Docker in a separate terminal:
+
+```bash
+pnpm --filter @mentoring/client dev
+```
+
+It is available at [http://localhost:5173](http://localhost:5173).
 
 ## Database
 - PostgreSQL uses the `postgres-data` Docker volume and is reachable to the API as `db:5432`.

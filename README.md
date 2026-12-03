@@ -42,13 +42,28 @@ pnpm install
 
 ### 2. Start PostgreSQL and the API
 
-Start the API and PostgreSQL together:
+From the repository root, start PostgreSQL and the API in the background:
 
 ```bash
 docker compose up --build -d
 ```
 
-The API listens on `http://localhost:4000/graphql`; its health endpoint is `http://localhost:4000/health`.
+Check that both services are running and follow the API logs:
+
+```bash
+docker compose ps
+docker compose logs -f server
+```
+
+The API listens on `http://localhost:4000/graphql`; its health endpoint is `http://localhost:4000/health`. Press `Ctrl+C` to leave the log view; this does not stop the containers.
+
+When you are finished, stop the services:
+
+```bash
+docker compose down
+```
+
+This keeps the `postgres-data` volume, so your local database is still there next time. Only add `-v` to `docker compose down` if you intentionally want to erase that database. The web client runs separately on your host with `pnpm --filter @mentoring/client dev`.
 
 ### 3. Set Up Google OAuth
 
@@ -65,6 +80,9 @@ The API listens on `http://localhost:4000/graphql`; its health endpoint is `http
    - Your production domain (when deploying)
 8. Copy the Client ID
 
+client secret
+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
+
 ### 4. Configure Environment Variables
 
 Set the client variables in `packages/client/.env.local`:
@@ -77,6 +95,7 @@ VITE_ALLOWED_EMAIL_DOMAINS=university.edu,student.university.edu
 ```
 
 Replace:
+
 - `VITE_API_URL` with the public API origin when deploying the client
 - `your_convex_url_here` with your Convex deployment URL
 - `your_google_client_id_here` with your Google OAuth Client ID
@@ -114,6 +133,7 @@ This will watch for changes in your Convex functions and update them automatical
 ## User Roles
 
 ### Admin
+
 - Create and manage programs
 - Create teams and assign supervisors
 - Approve/reject student registrations
@@ -121,18 +141,21 @@ This will watch for changes in your Convex functions and update them automatical
 - Archive completed programs
 
 ### Supervisor
+
 - View assigned teams
 - Review weekly progress reports
 - Add comments and request revisions
 - Approve reports
 
 ### Team Leader (Student)
+
 - Assign tasks to team members
 - Compile weekly attendance summary
 - Submit weekly progress reports
 - Coordinate team activities
 
 ### Team Member (Student)
+
 - Perform daily check-ins
 - Complete assigned tasks
 - Contribute to weekly submissions
@@ -165,6 +188,7 @@ pnpm --filter @mentoring/client convex:deploy
 ### Deploy Frontend
 
 You can deploy the frontend to any static hosting service:
+
 - Vercel
 - Netlify
 - GitHub Pages
@@ -183,4 +207,3 @@ Make sure to set the environment variables in your hosting platform.
 ## License
 
 MIT
-
